@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediTrack - Clinic Appointment Manager</title>
+    <!-- Bootstrap 5 CSS + Icons + Font -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 30px 0; }
+        .card { border: none; border-radius: 20px; box-shadow: 0 20px 35px rgba(0,0,0,0.1); transition: transform 0.2s; }
+        .card:hover { transform: translateY(-5px); }
+        .stats-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 15px; padding: 20px; }
+        .table th { background: #f8f9fa; font-weight: 600; }
+        .status-badge { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+        .status-waiting { background: #ffc107; color: #000; }
+        .status-progress { background: #17a2b8; color: #fff; }
+        .status-completed { background: #28a745; color: #fff; }
+        .search-box { border-radius: 50px; padding: 10px 20px; border: 1px solid #e0e0e0; }
+        .btn-custom { border-radius: 10px; padding: 8px 20px; font-weight: 500; }
+        .modal-content { border-radius: 20px; }
+        .alert-toast { position: fixed; top: 20px; right: 20px; z-index: 9999; min-width: 250px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Header -->
+    <div class="text-center mb-4">
+        <h1 class="text-white fw-bold"><i class="bi bi-heart-pulse"></i> MediTrack</h1>
+        <p class="text-white-50">Clinic Appointment Management System</p>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stats-card text-center">
+                <i class="bi bi-calendar-check fs-1"></i>
+                <h3 class="mt-2" id="totalAppointments">0</h3>
+                <p class="mb-0">Total Appointments</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card text-center" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                <i class="bi bi-clock-history fs-1"></i>
+                <h3 class="mt-2" id="waitingCount">0</h3>
+                <p class="mb-0">Waiting</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card text-center" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                <i class="bi bi-arrow-repeat fs-1"></i>
+                <h3 class="mt-2" id="progressCount">0</h3>
+                <p class="mb-0">In Progress</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stats-card text-center" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                <i class="bi bi-check-circle fs-1"></i>
+                <h3 class="mt-2" id="completedCount">0</h3>
+                <p class="mb-0">Completed</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search and Add Button -->
+    <div class="card p-3 mb-4">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
+                    <input type="text" id="searchInput" class="form-control search-box border-start-0" placeholder="Search by patient name, doctor, or symptoms...">
+                </div>
+            </div>
+            <div class="col-md-6 text-md-end mt-3 mt-md-0">
+                <button class="btn btn-primary btn-custom" data-bs-toggle="modal" data-bs-target="#appointmentModal" onclick="openAddModal()">
+                    <i class="bi bi-plus-circle"></i> New Appointment
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Appointments Table -->
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr><th>Patient Name</th><th>Contact</th><th>Doctor</th><th>Date & Time</th><th>Symptoms</th><th>Status</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody id="appointmentsTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Appointment Modal -->
+<div class="modal fade" id="appointmentModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="bi bi-calendar-plus"></i> <span id="modalTitle">New Appointment</span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="appointmentForm">
+                    <input type="hidden" id="appointmentId">
+                    <div class="mb-3"><label class="form-label fw-bold">Patient Name *</label><input type="text" id="patientName" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label fw-bold">Contact Number *</label><input type="tel" id="contact" class="form-control" required></div>
+                    <div class="mb-3"><label class="form-label fw-bold">Doctor *</label>
+                        <select id="doctor" class="form-select" required><option value="">Select Doctor</option><option>Dr. Sarah Johnson</option><option>Dr. Michael Chen</option><option>Dr. Emily Rodriguez</option><option>Dr. David Kim</option></select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3"><label class="form-label fw-bold">Date *</label><input type="date" id="date" class="form-control" required></div>
+                        <div class="col-md-6 mb-3"><label class="form-label fw-bold">Time *</label><input type="time" id="time" class="form-control" required></div>
+                    </div>
+                    <div class="mb-3"><label class="form-label fw-bold">Symptoms</label><textarea id="symptoms" class="form-control" rows="2" placeholder="e.g., Fever, cough, headache..."></textarea></div>
+                    <div class="mb-3"><label class="form-label fw-bold">Status</label>
+                        <select id="status" class="form-select"><option value="waiting">Waiting</option><option value="progress">In Progress</option><option value="completed">Completed</option></select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveAppointment()">Save Appointment</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Alert -->
+<div id="alertToast" class="alert-toast" style="display: none;"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let appointments = [];
+    let editIndex = null;
+
+    function showAlert(message, type = 'success') {
+        const toast = $('#alertToast');
+        toast.removeClass().addClass(`alert-toast alert alert-${type} shadow-lg`).html(`<i class="bi bi-${type === 'success' ? 'check-circle' : 'exclamation-triangle'}"></i> ${message}`).fadeIn(300);
+        setTimeout(() => toast.fadeOut(300), 2500);
+    }
+
+    function loadFromStorage() {
+        const stored = localStorage.getItem('mediTrack_appointments');
+        if(stored) appointments = JSON.parse(stored);
+        renderTable();
+    }
+
+    function saveToStorage() { localStorage.setItem('mediTrack_appointments', JSON.stringify(appointments)); renderTable(); }
+
+    function renderTable() {
+        const searchTerm = $('#searchInput').val().toLowerCase();
+        let filtered = appointments;
+        if(searchTerm) filtered = appointments.filter(a => a.patientName.toLowerCase().includes(searchTerm) || a.doctor.toLowerCase().includes(searchTerm) || a.symptoms.toLowerCase().includes(searchTerm));
+        
+        const tbody = $('#appointmentsTable');
+        tbody.empty();
+        if(filtered.length === 0) { tbody.html('<tr><td colspan="7" class="text-center py-4 text-muted">No appointments found</td></tr>'); }
+        else {
+            filtered.forEach((app, idx) => {
+                const originalIdx = appointments.findIndex(a => a.id === app.id);
+                let statusClass = '', statusText = '';
+                if(app.status === 'waiting') { statusClass = 'status-waiting'; statusText = 'Waiting'; }
+                else if(app.status === 'progress') { statusClass = 'status-progress'; statusText = 'In Progress'; }
+                else { statusClass = 'status-completed'; statusText = 'Completed'; }
+                
+                tbody.append(`<tr><td class="fw-bold">${app.patientName}</td><td>${app.contact}</td><td>${app.doctor}</td><td>${app.date} at ${app.time}</td><td>${app.symptoms || '-'}</td><td><span class="status-badge ${statusClass}">${statusText}</span></td>
+                <td><button class="btn btn-sm btn-outline-primary me-1" onclick="editAppointment(${originalIdx})"><i class="bi bi-pencil"></i></button><button class="btn btn-sm btn-outline-danger" onclick="deleteAppointment(${originalIdx})"><i class="bi bi-trash"></i></button></td></tr>`);
+            });
+        }
+        updateStats();
+    }
+
+    function updateStats() {
+        $('#totalAppointments').text(appointments.length);
+        $('#waitingCount').text(appointments.filter(a => a.status === 'waiting').length);
+        $('#progressCount').text(appointments.filter(a => a.status === 'progress').length);
+        $('#completedCount').text(appointments.filter(a => a.status === 'completed').length);
+    }
+
+    function openAddModal() { editIndex = null; $('#modalTitle').text('New Appointment'); $('#appointmentForm')[0].reset(); $('#appointmentId').val(''); }
+
+    function editAppointment(idx) {
+        editIndex = idx;
+        const app = appointments[idx];
+        $('#modalTitle').text('Edit Appointment');
+        $('#appointmentId').val(app.id);
+        $('#patientName').val(app.patientName);
+        $('#contact').val(app.contact);
+        $('#doctor').val(app.doctor);
+        $('#date').val(app.date);
+        $('#time').val(app.time);
+        $('#symptoms').val(app.symptoms);
+        $('#status').val(app.status);
+        new bootstrap.Modal(document.getElementById('appointmentModal')).show();
+    }
+
+    function saveAppointment() {
+        if(!$('#patientName').val() || !$('#contact').val() || !$('#doctor').val() || !$('#date').val() || !$('#time').val()) { showAlert('Please fill all required fields', 'danger'); return; }
+        
+        const appointment = {
+            id: $('#appointmentId').val() || Date.now().toString(),
+            patientName: $('#patientName').val(),
+            contact: $('#contact').val(),
+            doctor: $('#doctor').val(),
+            date: $('#date').val(),
+            time: $('#time').val(),
+            symptoms: $('#symptoms').val(),
+            status: $('#status').val()
+        };
+        
+        if(editIndex !== null) { appointments[editIndex] = appointment; showAlert('Appointment updated successfully!'); }
+        else { appointments.push(appointment); showAlert('New appointment added successfully!'); }
+        
+        saveToStorage();
+        bootstrap.Modal.getInstance(document.getElementById('appointmentModal')).hide();
+    }
+
+    function deleteAppointment(idx) {
+        if(confirm('Delete this appointment?')) { appointments.splice(idx,1); saveToStorage(); showAlert('Appointment deleted','info'); }
+    }
+
+    $('#searchInput').on('keyup', () => renderTable());
+    loadFromStorage();
+</script>
+</body>
+</html>

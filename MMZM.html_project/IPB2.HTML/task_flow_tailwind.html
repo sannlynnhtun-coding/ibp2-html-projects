@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow - Team Productivity Dashboard</title>
+    <!-- Tailwind CSS CDN + Fonts + jQuery -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); }
+        .glass-card { background: rgba(255,255,255,0.1); backdrop-filter: blur(10px); border-radius: 20px; border: 1px solid rgba(255,255,255,0.2); }
+        .task-card { transition: all 0.2s ease; cursor: grab; }
+        .task-card:active { cursor: grabbing; }
+        .task-card:hover { transform: translateY(-3px); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.2); }
+        .priority-high { border-left: 4px solid #ef4444; }
+        .priority-medium { border-left: 4px solid #f59e0b; }
+        .priority-low { border-left: 4px solid #10b981; }
+        .column-dropzone { min-height: 500px; transition: background 0.2s; }
+        .column-dropzone.drag-over { background: rgba(255,255,255,0.15); border-radius: 16px; }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    </style>
+</head>
+<body class="p-6">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-white"><i class="fas fa-tasks mr-3 text-indigo-400"></i>TaskFlow</h1>
+                <p class="text-gray-400 mt-1">Team Productivity Dashboard</p>
+            </div>
+            <div class="flex gap-3">
+                <div class="relative">
+                    <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    <input type="text" id="searchTasks" placeholder="Search tasks..." class="pl-10 pr-4 py-2 rounded-xl bg-gray-800 border border-gray-700 text-white placeholder-gray-400 focus:outline-none focus:border-indigo-500 w-64">
+                </div>
+                <button onclick="openTaskModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl font-semibold transition shadow-lg"><i class="fas fa-plus mr-2"></i>New Task</button>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+            <div class="glass-card p-4 text-center"><i class="fas fa-list-check text-2xl text-blue-400"></i><h3 class="text-2xl font-bold text-white mt-2" id="totalTasks">0</h3><p class="text-gray-400 text-sm">Total Tasks</p></div>
+            <div class="glass-card p-4 text-center"><i class="fas fa-clock text-2xl text-yellow-400"></i><h3 class="text-2xl font-bold text-white mt-2" id="todoCount">0</h3><p class="text-gray-400 text-sm">To Do</p></div>
+            <div class="glass-card p-4 text-center"><i class="fas fa-spinner fa-pulse text-2xl text-purple-400"></i><h3 class="text-2xl font-bold text-white mt-2" id="progressCount">0</h3><p class="text-gray-400 text-sm">In Progress</p></div>
+            <div class="glass-card p-4 text-center"><i class="fas fa-check-circle text-2xl text-green-400"></i><h3 class="text-2xl font-bold text-white mt-2" id="doneCount">0</h3><p class="text-gray-400 text-sm">Done</p></div>
+        </div>
+
+        <!-- Kanban Board Columns -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- Todo Column -->
+            <div class="glass-card p-4">
+                <div class="flex justify-between items-center mb-4 pb-2 border-b border-gray-700"><h3 class="font-bold text-yellow-400"><i class="fas fa-list mr-2"></i>To Do</h3><span class="bg-gray-700 px-2 py-1 rounded-full text-xs text-white" id="todoBadge">0</span></div>
+                <div id="todoColumn" class="column-dropzone space-y-3" data-status="todo"></div>
+            </div>
+            <!-- In Progress Column -->
+            <div class="glass-card p-4">
+                <div class="flex justify-between items-center mb-4 pb-2 border-b border-gray-700"><h3 class="font-bold text-purple-400"><i class="fas fa-spinner mr-2"></i>In Progress</h3><span class="bg-gray-700 px-2 py-1 rounded-full text-xs text-white" id="progressBadge">0</span></div>
+                <div id="progressColumn" class="column-dropzone space-y-3" data-status="progress"></div>
+            </div>
+            <!-- Done Column -->
+            <div class="glass-card p-4">
+                <div class="flex justify-between items-center mb-4 pb-2 border-b border-gray-700"><h3 class="font-bold text-green-400"><i class="fas fa-check-circle mr-2"></i>Done</h3><span class="bg-gray-700 px-2 py-1 rounded-full text-xs text-white" id="doneBadge">0</span></div>
+                <div id="doneColumn" class="column-dropzone space-y-3" data-status="done"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Task Modal (Hidden by default) -->
+    <div id="taskModal" class="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm hidden items-center justify-center z-50 p-4" onclick="if(event.target===this) closeTaskModal()">
+        <div class="bg-gray-800 rounded-2xl max-w-md w-full p-6 shadow-2xl border border-gray-700 transform transition-all">
+            <div class="flex justify-between items-center mb-4"><h2 class="text-xl font-bold text-white" id="modalTitle"><i class="fas fa-plus-circle mr-2 text-indigo-400"></i>Add New Task</h2><button onclick="closeTaskModal()" class="text-gray-400 hover:text-white"><i class="fas fa-times text-xl"></i></button></div>
+            <form id="taskForm">
+                <input type="hidden" id="taskId">
+                <div class="mb-4"><label class="block text-gray-300 text-sm font-semibold mb-2">Task Title *</label><input type="text" id="taskTitle" class="w-full px-4 py-2 rounded-lg bg-gray-700 border border-gray-600 text-white focus:outline-none focus:border-indigo-500" placeholder="Enter task title" required></div>
+                <div class="mb-4"><label class="block text-gray-300 text-sm font-semibold mb-2">Description</label><textarea id="taskDesc" rows="3" class="w-full px-4 py-2 rounded-lg bg-gray-700 border border-gray-600 text-white focus:outline-none focus:border-indigo-500" placeholder="Detailed description..."></textarea></div>
+                <div class="grid grid-cols-2 gap-3 mb-4">
+                    <div><label class="block text-gray-300 text-sm font-semibold mb-2">Priority</label><select id="taskPriority" class="w-full px-3 py-2 rounded-lg bg-gray-700 border border-gray-600 text-white"><option value="high">🔥 High</option><option value="medium" selected>⚠️ Medium</option><option value="low">✅ Low</option></select></div>
+                    <div><label class="block text-gray-300 text-sm font-semibold mb-2">Assignee</label><input type="text" id="taskAssignee" class="w-full px-3 py-2 rounded-lg bg-gray-700 border border-gray-600 text-white" placeholder="Team member"></div>
+                </div>
+                <div class="mb-4"><label class="block text-gray-300 text-sm font-semibold mb-2">Due Date</label><input type="date" id="taskDueDate" class="w-full px-4 py-2 rounded-lg bg-gray-700 border border-gray-600 text-white"></div>
+                <div class="flex gap-3"><button type="button" onclick="saveTask()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-lg font-semibold transition"><i class="fas fa-save mr-2"></i>Save Task</button><button type="button" onclick="closeTaskModal()" class="flex-1 bg-gray-700 hover:bg-gray-600 text-white py-2 rounded-lg font-semibold transition">Cancel</button></div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let tasks = [];
+        let editTaskId = null;
+
+        function showNotification(msg, type = 'success') {
+            const notif = $(`<div class="fixed bottom-4 right-4 bg-${type === 'success' ? 'green' : 'red'}-600 text-white px-5 py-3 rounded-lg shadow-lg z-50 animate-bounce" style="animation: fadeInUp 0.3s ease">${msg}</div>`).appendTo('body');
+            setTimeout(() => notif.fadeOut(300, function(){ $(this).remove(); }), 2500);
+        }
+
+        function loadTasks() {
+            const stored = localStorage.getItem('taskflow_tasks');
+            if(stored) tasks = JSON.parse(stored);
+            else {
+                tasks = [
+                    { id: '1', title: 'Design dashboard UI', description: 'Create wireframes and mockups for the new dashboard', priority: 'high', assignee: 'Sarah', dueDate: '2026-05-15', status: 'todo' },
+                    { id: '2', title: 'Implement drag & drop', description: 'Add drag and drop functionality to kanban board', priority: 'medium', assignee: 'Mike', dueDate: '2026-05-18', status: 'progress' },
+                    { id: '3', title: 'Write documentation', description: 'Document API endpoints and usage', priority: 'low', assignee: 'John', dueDate: '2026-05-20', status: 'todo' },
+                    { id: '4', title: 'Fix navigation bug', description: 'Resolve issue with mobile menu', priority: 'high', assignee: 'Emma', dueDate: '2026-05-12', status: 'done' }
+                ];
+            }
+            renderAllColumns();
+        }
+
+        function saveTasks() { localStorage.setItem('taskflow_tasks', JSON.stringify(tasks)); renderAllColumns(); }
+
+        function renderAllColumns() {
+            const searchTerm = $('#searchTasks').val().toLowerCase();
+            let filtered = tasks;
+            if(searchTerm) filtered = tasks.filter(t => t.title.toLowerCase().includes(searchTerm) || (t.assignee && t.assignee.toLowerCase().includes(searchTerm)));
+            
+            const todoTasks = filtered.filter(t => t.status === 'todo');
+            const progressTasks = filtered.filter(t => t.status === 'progress');
+            const doneTasks = filtered.filter(t => t.status === 'done');
+            
+            $('#totalTasks').text(tasks.length);
+            $('#todoCount, #todoBadge').text(todoTasks.length);
+            $('#progressCount, #progressBadge').text(progressTasks.length);
+            $('#doneCount, #doneBadge').text(doneTasks.length);
+            
+            renderColumn('todoColumn', todoTasks);
+            renderColumn('progressColumn', progressTasks);
+            renderColumn('doneColumn', doneTasks);
+        }
+
+        function renderColumn(columnId, taskList) {
+            const $col = $('#' + columnId);
+            $col.empty();
+            if(taskList.length === 0) $col.html('<div class="text-center text-gray-500 py-8 text-sm"><i class="fas fa-inbox text-2xl mb-2 block"></i>No tasks</div>');
+            else {
+                taskList.forEach(task => {
+                    const priorityClass = task.priority === 'high' ? 'priority-high' : (task.priority === 'medium' ? 'priority-medium' : 'priority-low');
+                    const priorityIcon = task.priority === 'high' ? 'fa-flag' : (task.priority === 'medium' ? 'fa-chart-line' : 'fa-check');
+                    const priorityColor = task.priority === 'high' ? 'text-red-400' : (task.priority === 'medium' ? 'text-yellow-400' : 'text-green-400');
+                    const isOverdue = task.dueDate && task.dueDate < new Date().toISOString().split('T')[0] && task.status !== 'done';
+                    
+                    const card = $(`<div class="task-card glass-card p-3 bg-gray-800/80 ${priorityClass}" data-task-id="${task.id}" draggable="true">
+                        <div class="flex justify-between items-start mb-2"><h4 class="font-semibold text-white text-sm">${escapeHtml(task.title)}</h4><i class="fas ${priorityIcon} ${priorityColor} text-xs"></i></div>
+                        ${task.description ? `<p class="text-gray-400 text-xs mb-2 line-clamp-2">${escapeHtml(task.description.substring(0,80))}</p>` : ''}
+                        <div class="flex justify-between items-center text-xs mt-2"><div class="flex items-center gap-2"><i class="fas fa-user text-gray-500"></i><span class="text-gray-300">${escapeHtml(task.assignee || 'Unassigned')}</span></div>
+                        ${task.dueDate ? `<div class="flex items-center gap-1 ${isOverdue ? 'text-red-400' : 'text-gray-400'}"><i class="fas fa-calendar-alt"></i><span>${task.dueDate}</span></div>` : ''}</div>
+                        <div class="flex gap-2 mt-3 pt-2 border-t border-gray-700"><button onclick="editTask('${task.id}')" class="text-indigo-400 hover:text-indigo-300 text-xs"><i class="fas fa-edit"></i> Edit</button>
+                        <button onclick="deleteTask('${task.id}')" class="text-red-400 hover:text-red-300 text-xs"><i class="fas fa-trash"></i> Delete</button></div>
+                    </div>`);
+                    
+                    card.on('dragstart', handleDragStart).on('dragend', handleDragEnd);
+                    $col.append(card);
+                });
+            }
+        }
+
+        function escapeHtml(str) { if(!str) return ''; return str.replace(/[&<>]/g, function(m){ if(m === '&') return '&amp;'; if(m === '<') return '&lt;'; if(m === '>') return '&gt;'; return m;}); }
+
+        let draggedTaskId = null;
+        function handleDragStart(e) { draggedTaskId = $(e.target).closest('.task-card').data('task-id'); e.originalEvent.dataTransfer.setData('text/plain', draggedTaskId); e.originalEvent.dataTransfer.effectAllowed = 'move'; }
+        function handleDragEnd(e) { draggedTaskId = null; $('.column-dropzone').removeClass('drag-over'); }
+
+        function setupDragAndDrop() {
+            $('.column-dropzone').on('dragover', function(e) { e.preventDefault(); e.originalEvent.dataTransfer.dropEffect = 'move'; $(this).addClass('drag-over'); });
+            $('.column-dropzone').on('dragleave', function() { $(this).removeClass('drag-over'); });
+            $('.column-dropzone').on('drop', function(e) {
+                e.preventDefault(); $(this).removeClass('drag-over');
+                const taskId = draggedTaskId || e.originalEvent.dataTransfer.getData('text/plain');
+                const newStatus = $(this).data('status');
+                if(taskId && newStatus) {
+                    const task = tasks.find(t => t.id === taskId);
+                    if(task && task.status !== newStatus) { task.status = newStatus; saveTasks(); showNotification(`Task moved to ${newStatus}`, 'success'); }
+                }
+            });
+        }
+
+        function openTaskModal() { editTaskId = null; $('#modalTitle').html('<i class="fas fa-plus-circle mr-2 text-indigo-400"></i>Add New Task'); $('#taskForm')[0].reset(); $('#taskId').val(''); $('#taskModal').removeClass('hidden').addClass('flex'); }
+        function closeTaskModal() { $('#taskModal').removeClass('flex').addClass('hidden'); }
+        
+        function editTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if(task) { editTaskId = id; $('#modalTitle').html('<i class="fas fa-edit mr-2 text-indigo-400"></i>Edit Task'); $('#taskId').val(task.id); $('#taskTitle').val(task.title); $('#taskDesc').val(task.description || ''); $('#taskPriority').val(task.priority); $('#taskAssignee').val(task.assignee || ''); $('#taskDueDate').val(task.dueDate || ''); $('#taskModal').removeClass('hidden').addClass('flex'); }
+        }
+
+        function saveTask() {
+            const title = $('#taskTitle').val().trim();
+            if(!title) { showNotification('Please enter a task title', 'error'); return; }
+            const task = { id: $('#taskId').val() || Date.now().toString(), title: title, description: $('#taskDesc').val(), priority: $('#taskPriority').val(), assignee: $('#taskAssignee').val(), dueDate: $('#taskDueDate').val(), status: 'todo' };
+            
+            if(editTaskId) { const index = tasks.findIndex(t => t.id === editTaskId); if(index !== -1) { const oldStatus = tasks[index].status; tasks[index] = { ...tasks[index], ...task }; showNotification('Task updated!', 'success'); } }
+            else { tasks.push(task); showNotification('New task added!', 'success'); }
+            saveTasks(); closeTaskModal();
+        }
+
+        function deleteTask(id) { if(confirm('Delete this task?')) { tasks = tasks.filter(t => t.id !== id); saveTasks(); showNotification('Task deleted', 'success'); } }
+
+        $('#searchTasks').on('keyup', () => renderAllColumns());
+        loadTasks();
+        setupDragAndDrop();
+    </script>
+</body>
+</html>

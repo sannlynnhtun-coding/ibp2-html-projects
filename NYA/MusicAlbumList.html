@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sonic Pulse Dashboard | Premium Music Collection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        outfit: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                        }
+                    },
+                    animation: {
+                        'spin-slow': 'spin 8s linear infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Outfit', sans-serif; }
+        .glass {
+            background: rgba(24, 24, 27, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .sidebar-item.active {
+            background: rgba(124, 58, 237, 0.1);
+            color: #8b5cf6;
+            border-right: 3px solid #8b5cf6;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 5px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 10px;
+        }
+        
+        /* Modal Animation */
+        #albumModal {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        #albumModal.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200 h-screen flex overflow-hidden selection:bg-brand-500/30 selection:text-brand-500">
+    
+    <!-- Background Accents -->
+    <div class="fixed top-0 left-0 w-full h-full overflow-hidden -z-10">
+        <div class="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-brand-600/10 rounded-full blur-[120px]"></div>
+        <div class="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-pink-600/10 rounded-full blur-[120px]"></div>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-20 lg:w-64 border-r border-zinc-800/50 flex flex-col glass z-40 transition-all duration-300">
+        <div class="p-6 flex items-center gap-3">
+            <div class="bg-brand-600 p-2 rounded-xl shadow-lg shadow-brand-500/20">
+                <i class="fa-solid fa-compact-disc text-white text-xl animate-spin-slow"></i>
+            </div>
+            <span class="text-xl font-bold text-white hidden lg:block tracking-tight">Sonic <span class="text-brand-500">Pulse</span></span>
+        </div>
+
+        <nav class="flex-1 mt-6">
+            <a href="#" class="sidebar-item active flex items-center gap-4 px-6 py-4 transition-all">
+                <i class="fa-solid fa-grid-2 text-lg"></i>
+                <span class="font-medium hidden lg:block">Dashboard</span>
+            </a>
+        </nav>
+
+        <div class="p-6 border-t border-zinc-800/50">
+            <a href="#" class="flex items-center gap-4 text-zinc-500 hover:text-white transition-colors">
+                <i class="fa-solid fa-gear text-lg"></i>
+                <span class="font-medium hidden lg:block">Settings</span>
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 flex flex-col overflow-hidden relative">
+        <!-- Top Bar -->
+        <header class="h-20 border-b border-zinc-800/50 flex items-center justify-between px-8 glass z-30">
+            <div class="flex items-center gap-4 flex-1 max-w-xl">
+                <div class="relative w-full">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-sm"></i>
+                    <input type="text" id="searchAlbum" placeholder="Search your collection..." 
+                           class="w-full bg-zinc-900/50 border border-zinc-800/50 text-sm px-11 py-2.5 rounded-xl focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 transition-all placeholder:text-zinc-600">
+                </div>
+            </div>
+
+            <div class="flex items-center gap-6">
+                <button id="openModalBtn" class="bg-brand-600 hover:bg-brand-500 text-white px-5 py-2.5 rounded-xl font-semibold text-sm transition-all transform active:scale-95 shadow-lg shadow-brand-600/20 flex items-center gap-2">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                    Add New Album
+                </button>
+                <div class="h-10 w-10 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center overflow-hidden cursor-pointer hover:border-brand-500 transition-colors">
+                    <img src="https://ui-avatars.com/api/?name=User&background=7c3aed&color=fff" alt="User Avatar">
+                </div>
+            </div>
+        </header>
+
+        <!-- Scrollable Dashboard Content -->
+        <div class="flex-1 overflow-y-auto p-8 custom-scrollbar">
+            <div class="max-w-[1600px] mx-auto">
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
+                <div class="glass p-6 rounded-3xl border border-zinc-800/50 group hover:border-brand-500/30 transition-all">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-brand-500/10 rounded-2xl flex items-center justify-center text-brand-500">
+                            <i class="fa-solid fa-record-vinyl text-xl"></i>
+                        </div>
+                        <span class="text-xs font-bold text-emerald-500 bg-emerald-500/10 px-2 py-1 rounded-lg">+12%</span>
+                    </div>
+                    <p class="text-zinc-500 text-sm font-medium">Total Albums</p>
+                    <h3 class="text-3xl font-bold text-white mt-1" id="statTotalAlbums">0</h3>
+                </div>
+                
+                <div class="glass p-6 rounded-3xl border border-zinc-800/50 group hover:border-pink-500/30 transition-all">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-pink-500/10 rounded-2xl flex items-center justify-center text-pink-500">
+                            <i class="fa-solid fa-tags text-xl"></i>
+                        </div>
+                        <span class="text-xs font-bold text-zinc-500 bg-zinc-800 px-2 py-1 rounded-lg">Top Genre</span>
+                    </div>
+                    <p class="text-zinc-500 text-sm font-medium">Primary Genre</p>
+                    <h3 class="text-2xl font-bold text-white mt-1 truncate" id="statTopGenre">None</h3>
+                </div>
+
+                <div class="glass p-6 rounded-3xl border border-zinc-800/50 group hover:border-amber-500/30 transition-all">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-amber-500/10 rounded-2xl flex items-center justify-center text-amber-500">
+                            <i class="fa-solid fa-star-half-stroke text-xl"></i>
+                        </div>
+                        <span class="text-xs font-bold text-amber-500 bg-amber-500/10 px-2 py-1 rounded-lg" id="statAvgRatingText">0.0</span>
+                    </div>
+                    <p class="text-zinc-500 text-sm font-medium">Average Rating</p>
+                    <div class="flex items-center gap-1 mt-1" id="statStarsRow">
+                        <!-- Dynamic Stars -->
+                    </div>
+                </div>
+
+                <div class="glass p-6 rounded-3xl border border-zinc-800/50 group hover:border-emerald-500/30 transition-all">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-emerald-500/10 rounded-2xl flex items-center justify-center text-emerald-500">
+                            <i class="fa-solid fa-wallet text-xl"></i>
+                        </div>
+                        <span class="text-xs font-bold text-zinc-500 bg-zinc-800 px-2 py-1 rounded-lg">Est. Value</span>
+                    </div>
+                    <p class="text-zinc-500 text-sm font-medium">Collection Worth</p>
+                    <h3 class="text-3xl font-bold text-white mt-1" id="statTotalValue">$0.00</h3>
+                </div>
+            </div>
+
+            <!-- Content Header -->
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-white">Your Collection</h2>
+                    <p class="text-zinc-500 text-sm">Organized by recent additions</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button class="p-2 text-zinc-400 hover:text-white transition-colors"><i class="fa-solid fa-list text-lg"></i></button>
+                    <button class="p-2 text-brand-500 bg-brand-500/10 rounded-lg"><i class="fa-solid fa-grip text-lg"></i></button>
+                </div>
+            </div>
+
+            <!-- Albums Grid -->
+            <div id="albumsGrid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
+                <!-- Dynamic Cards -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden py-32 flex flex-col items-center justify-center text-center">
+                <div class="w-24 h-24 bg-zinc-900 rounded-full flex items-center justify-center mb-6 border border-zinc-800">
+                    <i class="fa-solid fa-compact-disc text-zinc-700 text-4xl"></i>
+                </div>
+                <h3 class="text-xl font-bold text-white mb-2">No music found</h3>
+                <p class="text-zinc-500 max-w-xs mb-8">Start your premium collection by adding your favorite albums.</p>
+                <button onclick="openModal()" class="text-brand-500 hover:text-brand-400 font-semibold flex items-center gap-2 underline underline-offset-4">
+                    Add your first album
+                </button>
+            </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Album Form Modal -->
+    <div id="albumModal" class="fixed inset-0 z-50 flex items-center justify-center px-4 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeModal()"></div>
+        <div class="glass w-full max-w-lg rounded-[32px] border border-zinc-800 shadow-2xl relative z-10 overflow-hidden transform transition-all duration-300">
+            <div class="p-8">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <h2 id="modalTitle" class="text-2xl font-bold text-white">Add New Album</h2>
+                        <p class="text-zinc-500 text-sm">Enter the details of the masterpiece</p>
+                    </div>
+                    <button onclick="closeModal()" class="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white transition-all">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Album Title</label>
+                            <input type="text" id="txtAlbumName" placeholder="e.g. Dawn FM"
+                                   class="w-full bg-zinc-900/50 border border-zinc-800 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 text-white px-5 py-3.5 rounded-2xl focus:outline-none transition-all placeholder:text-zinc-700">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Artist</label>
+                            <input type="text" id="txtArtist" placeholder="e.g. The Weeknd"
+                                   class="w-full bg-zinc-900/50 border border-zinc-800 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 text-white px-5 py-3.5 rounded-2xl focus:outline-none transition-all placeholder:text-zinc-700">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Genre</label>
+                            <select id="txtGenre"
+                                    class="w-full bg-zinc-900/50 border border-zinc-800 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 text-white px-5 py-3.5 rounded-2xl focus:outline-none transition-all appearance-none">
+                                <option value="Pop">Pop</option>
+                                <option value="Synth-pop">Synth-pop</option>
+                                <option value="Rock">Rock</option>
+                                <option value="R&B">R&B</option>
+                                <option value="Electronic">Electronic</option>
+                                <option value="Jazz">Jazz</option>
+                                <option value="Hip Hop">Hip Hop</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-5">
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Year</label>
+                            <input type="number" id="txtYear" placeholder="2022"
+                                   class="w-full bg-zinc-900/50 border border-zinc-800 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 text-white px-5 py-3.5 rounded-2xl focus:outline-none transition-all placeholder:text-zinc-700">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Price</label>
+                            <div class="relative">
+                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-600 text-sm">$</span>
+                                <input type="number" id="txtPrice" placeholder="19.99"
+                                       class="w-full bg-zinc-900/50 border border-zinc-800 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 text-white pl-8 pr-4 py-3.5 rounded-2xl focus:outline-none transition-all placeholder:text-zinc-700">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Rating</label>
+                            <select id="txtRating"
+                                    class="w-full bg-zinc-900/50 border border-zinc-800 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/10 text-white px-5 py-3.5 rounded-2xl focus:outline-none transition-all appearance-none">
+                                <option value="5">5/5</option>
+                                <option value="4">4/5</option>
+                                <option value="3">3/5</option>
+                                <option value="2">2/5</option>
+                                <option value="1">1/5</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="pt-6 flex gap-4">
+                        <button id="btnCancel" onclick="closeModal()"
+                                class="flex-1 py-4 bg-zinc-800/50 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-2xl font-semibold transition-all">
+                            Cancel
+                        </button>
+                        <button id="btnSave"
+                                class="flex-[2] py-4 bg-brand-600 hover:bg-brand-500 text-white rounded-2xl font-semibold transition-all transform active:scale-[0.98] shadow-xl shadow-brand-600/20">
+                            Save Album
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-8 right-8 translate-y-20 opacity-0 transition-all duration-500 z-[100]">
+        <div class="bg-zinc-900 border border-zinc-800 px-6 py-4 rounded-2xl shadow-2xl flex items-center gap-4 min-w-[320px]">
+            <div id="toastIcon" class="w-10 h-10 rounded-full flex items-center justify-center"></div>
+            <div class="flex-1">
+                <p id="toastTitle" class="text-white font-bold text-sm"></p>
+                <p id="toastMsg" class="text-zinc-500 text-xs mt-0.5"></p>
+            </div>
+            <button onclick="$('#toast').addClass('translate-y-20 opacity-0')" class="text-zinc-600 hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+    </div>
+
+   <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script>
+        let editAlbumId = null;
+
+        function showToast(title, msg, type = 'success') {
+            const toast = $('#toast');
+            const icon = $('#toastIcon');
+            
+            if (type === 'success') {
+                icon.html('<i class="fa-solid fa-circle-check text-emerald-500 text-lg"></i>').addClass('bg-emerald-500/10').removeClass('bg-red-500/10');
+            } else {
+                icon.html('<i class="fa-solid fa-circle-xmark text-red-500 text-lg"></i>').addClass('bg-red-500/10').removeClass('bg-emerald-500/10');
+            }
+
+            $('#toastTitle').text(title);
+            $('#toastMsg').text(msg);
+            
+            toast.removeClass('translate-y-20 opacity-0').addClass('translate-y-0 opacity-100');
+            setTimeout(() => {
+                toast.addClass('translate-y-20 opacity-0').removeClass('translate-y-0 opacity-100');
+            }, 4000);
+        }
+
+        function openModal() {
+            $('#albumModal').removeClass('hidden');
+            $('#modalTitle').text(editAlbumId ? 'Edit Album' : 'Add New Album');
+            $('#btnSave').text(editAlbumId ? 'Update Masterpiece' : 'Save Album');
+            if (!editAlbumId) clearFormFields();
+            $('#txtAlbumName').focus();
+        }
+
+        function closeModal() {
+            $('#albumModal').addClass('hidden');
+            editAlbumId = null;
+        }
+
+        function clearFormFields() {
+            $('#txtAlbumName').val('');
+            $('#txtArtist').val('');
+            $('#txtGenre').val('Pop');
+            $('#txtYear').val('');
+            $('#txtPrice').val('');
+            $('#txtRating').val('5');
+        }
+
+        function updateStats(albums) {
+            $('#statTotalAlbums').text(albums.length);
+            
+            // Calculate Total Value
+            const totalValue = albums.reduce((sum, a) => sum + parseFloat(a.price || 0), 0);
+            $('#statTotalValue').text(`$${totalValue.toLocaleString(undefined, {minimumFractionDigits: 2})}`);
+
+            // Calculate Avg Rating
+            if (albums.length > 0) {
+                const avgRating = albums.reduce((sum, a) => sum + parseInt(a.rating), 0) / albums.length;
+                $('#statAvgRatingText').text(avgRating.toFixed(1));
+                
+                let starsHtml = '';
+                for(let i=1; i<=5; i++) {
+                    starsHtml += `<i class="fa-solid fa-star text-xs ${i <= Math.round(avgRating) ? 'text-amber-400' : 'text-zinc-700'}"></i>`;
+                }
+                $('#statStarsRow').html(starsHtml);
+            } else {
+                $('#statAvgRatingText').text('0.0');
+                $('#statStarsRow').html('');
+            }
+
+            // Find Top Genre
+            if (albums.length > 0) {
+                const genres = {};
+                albums.forEach(a => genres[a.genre] = (genres[a.genre] || 0) + 1);
+                const topGenre = Object.keys(genres).reduce((a, b) => genres[a] > genres[b] ? a : b);
+                $('#statTopGenre').text(topGenre);
+            } else {
+                $('#statTopGenre').text('None');
+            }
+        }
+
+        function renderAlbums(filter = '') {
+            let albums = JSON.parse(localStorage.getItem('MusicAlbums') || '[]');
+            
+            if (filter) {
+                albums = albums.filter(a => 
+                    a.name.toLowerCase().includes(filter.toLowerCase()) || 
+                    a.artist.toLowerCase().includes(filter.toLowerCase()) ||
+                    a.genre.toLowerCase().includes(filter.toLowerCase())
+                );
+            }
+
+            updateStats(JSON.parse(localStorage.getItem('MusicAlbums') || '[]'));
+
+            if (albums.length === 0) {
+                $('#albumsGrid').html('');
+                $('#emptyState').removeClass('hidden');
+                return;
+            }
+
+            $('#emptyState').addClass('hidden');
+            let gridHtml = '';
+
+            albums.reverse().forEach((album) => {
+                let stars = '';
+                for(let i=0; i<5; i++) {
+                    stars += `<i class="fa-solid fa-star text-[10px] ${i < album.rating ? 'text-amber-400' : 'text-zinc-800'}"></i>`;
+                }
+
+                gridHtml += `
+                    <div class="glass p-4 rounded-[20px] border border-zinc-800/50 group hover:border-brand-500/50 hover:shadow-2xl hover:shadow-brand-500/5 transition-all duration-300">
+                        <div class="relative mb-3 overflow-hidden rounded-xl aspect-square bg-zinc-900 flex items-center justify-center group">
+                            <i class="fa-solid fa-compact-disc text-4xl text-zinc-800 group-hover:text-brand-500/20 transition-all duration-700 group-hover:rotate-[360deg]"></i>
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4 justify-between">
+                                <div class="flex gap-2">
+                                    <button onclick="prepareEdit('${album.id}')" class="w-8 h-8 rounded-lg bg-white/10 backdrop-blur-md flex items-center justify-center text-white hover:bg-brand-500 transition-colors">
+                                        <i class="fa-solid fa-pen text-xs"></i>
+                                    </button>
+                                    <button onclick="deleteAlbum('${album.id}')" class="w-8 h-8 rounded-lg bg-white/10 backdrop-blur-md flex items-center justify-center text-white hover:bg-red-500 transition-colors">
+                                        <i class="fa-solid fa-trash text-xs"></i>
+                                    </button>
+                                </div>
+                                <span class="bg-brand-600 text-white text-[10px] font-bold px-2 py-1 rounded-md">$${parseFloat(album.price).toFixed(2)}</span>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-start mb-1">
+                                <h4 class="text-sm font-bold text-white truncate pr-2 group-hover:text-brand-400 transition-colors">${album.name}</h4>
+                                <span class="text-[10px] font-bold text-zinc-500 bg-zinc-900 px-2 py-1 rounded-md uppercase tracking-tighter">${album.genre}</span>
+                            </div>
+                            <p class="text-zinc-500 text-xs mb-3 font-medium">${album.artist} • ${album.year}</p>
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-0.5">
+                                    ${stars}
+                                </div>
+                                <div class="w-2 h-2 rounded-full bg-brand-500/50 group-hover:bg-brand-500 animate-pulse"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            $('#albumsGrid').html(gridHtml);
+        }
+
+        function prepareEdit(id) {
+            let albums = JSON.parse(localStorage.getItem('MusicAlbums') || '[]');
+            let album = albums.find(a => a.id === id);
+            if (album) {
+                editAlbumId = id;
+                $('#txtAlbumName').val(album.name);
+                $('#txtArtist').val(album.artist);
+                $('#txtGenre').val(album.genre);
+                $('#txtYear').val(album.year);
+                $('#txtPrice').val(album.price);
+                $('#txtRating').val(album.rating);
+                openModal();
+            }
+        }
+
+        $('#btnSave').click(function () {
+            const name = $('#txtAlbumName').val().trim();
+            const artist = $('#txtArtist').val().trim();
+            const genre = $('#txtGenre').val();
+            const year = $('#txtYear').val();
+            const price = $('#txtPrice').val();
+            const rating = $('#txtRating').val();
+
+            if (!name || !artist || !price || !year) {
+                showToast("Oops!", "Please fill all required fields", "error");
+                return;
+            }
+
+            let albums = JSON.parse(localStorage.getItem('MusicAlbums') || '[]');
+
+            if (editAlbumId) {
+                let index = albums.findIndex(a => a.id === editAlbumId);
+                if (index !== -1) {
+                    albums[index] = { ...albums[index], name, artist, genre, year, price, rating };
+                    showToast("Updated!", `${name} has been refreshed.`);
+                }
+            } else {
+                albums.push({ id: crypto.randomUUID(), name, artist, genre, year, price, rating });
+                showToast("Added!", `${name} is now in your library.`);
+            }
+
+            localStorage.setItem('MusicAlbums', JSON.stringify(albums));
+            closeModal();
+            renderAlbums();
+        });
+
+        function deleteAlbum(id) {
+            if (!confirm("Remove this masterpiece from your collection?")) return;
+            let albums = JSON.parse(localStorage.getItem('MusicAlbums') || '[]');
+            albums = albums.filter(a => a.id !== id);
+            localStorage.setItem('MusicAlbums', JSON.stringify(albums));
+            showToast("Removed", "Album has been deleted.");
+            renderAlbums();
+        }
+
+        $('#searchAlbum').on('input', function() {
+            renderAlbums($(this).val());
+        });
+
+        $('#openModalBtn').click(openModal);
+
+        $(document).ready(function() {
+            if (typeof $ === 'undefined') {
+                let script = document.createElement('script');
+                script.src = "https://code.jquery.com/jquery-3.7.1.min.js";
+                script.onload = () => { renderAlbums(); };
+                document.head.appendChild(script);
+            } else {
+                renderAlbums();
+            }
+        });
+    </script>
+</body>
+</html>
